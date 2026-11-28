@@ -24,7 +24,7 @@ repos:
         args: [--branch, main]
 
   - repo: https://github.com/astral-sh/uv-pre-commit
-    rev: 0.13.8
+    rev: 0.13.10
     hooks:
       - id: uv-lock
 
@@ -39,7 +39,7 @@ repos:
       - id: shellcheck
 
   - repo: https://github.com/zizmorcore/zizmor-pre-commit
-    rev: v1.32.0
+    rev: v1.33.1
     hooks:
       - id: zizmor
 
