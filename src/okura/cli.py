@@ -1,10 +1,13 @@
 """コマンドラインのエントリポイント。
 
 フェーズ0（docs/concept.md §10）の手入力用。在庫の登録・増減・一覧と、期限が近いものの一覧を出す。
+``serve`` はフェーズ1の、スマホから在庫を見る Web アプリを起動する。
 """
 
 import argparse
+import ipaddress
 import math
+import os
 import sqlite3
 import sys
 from collections.abc import Callable, Sequence
@@ -26,6 +29,7 @@ from okura.inventory import (
     list_stock,
     restock_item,
 )
+from okura.view import days_label, format_quantity
 
 type _Command = Callable[[sqlite3.Connection, argparse.Namespace], None]
 
@@ -117,23 +121,37 @@ def build_parser() -> argparse.ArgumentParser:
             p.add_argument("quantity", type=_quantity, nargs="?", help="数量（省略可）")
         p.add_argument("--note", help="メモ（履歴に残る）")
 
+    serve = sub.add_parser(
+        "serve",
+        help="スマホから在庫を見る Web アプリを起動する",
+        description=(
+            "スマホから在庫を見る Web アプリを起動する。"
+            "環境変数 OKURA_WEB_TOKEN に16文字以上の合言葉を設定しておくこと"
+        ),
+    )
+    serve.add_argument(
+        "--host",
+        default="127.0.0.1",
+        help="待ち受けるアドレス（既定 127.0.0.1。tailscale serve で公開するならこのまま）",
+    )
+    serve.add_argument("--port", type=_port, default=8000, help="ポート（既定 8000）")
+
     return parser
 
 
-def _format_quantity(item: Item) -> str:
-    return f"{item.quantity:g}{item.unit}"
-
-
-def _days_label(days_left: int) -> str:
-    if days_left < 0:
-        return f"{-days_left}日過ぎ"
-    if days_left == 0:
-        return "今日まで"
-    return f"あと{days_left}日"
+def _port(text: str) -> int:
+    try:
+        value = int(text)
+    except ValueError:
+        value = -1
+    if not 1 <= value <= 65535:
+        msg = f"1〜65535 のポート番号で指定すること: {text!r}"
+        raise argparse.ArgumentTypeError(msg)
+    return value
 
 
 def _format_item(item: Item, today: date) -> str:
-    parts = [f"{item.id:>4}", item.name, _format_quantity(item)]
+    parts = [f"{item.id:>4}", item.name, format_quantity(item)]
     if item.location is not None:
         parts.append(item.location.value)
     if item.category is Category.CONSUMABLE:
@@ -142,13 +160,13 @@ def _format_item(item: Item, today: date) -> str:
         parts.append("期限なし")
     else:
         exp = item.expires_on
-        parts.append(f"期限 {exp.month}/{exp.day}（{_days_label((exp - today).days)}）")
+        parts.append(f"期限 {exp.month}/{exp.day}（{days_label((exp - today).days)}）")
     return "  ".join(parts)
 
 
 def _format_expiring(entry: ExpiringItem) -> str:
     item = entry.item
-    return f"{item.id:>4}  {_days_label(entry.days_left)}  {item.name}  {_format_quantity(item)}"
+    return f"{item.id:>4}  {days_label(entry.days_left)}  {item.name}  {format_quantity(item)}"
 
 
 def _cmd_add(conn: sqlite3.Connection, args: argparse.Namespace) -> None:
@@ -197,7 +215,7 @@ def _cmd_expiring(conn: sqlite3.Connection, args: argparse.Namespace) -> None:
 def _change(action: Callable[..., Item], verb: str) -> _Command:
     def run(conn: sqlite3.Connection, args: argparse.Namespace) -> None:
         item = action(conn, args.id, args.quantity, at=clock.now(), note=args.note)
-        rest = "使い切った" if item.quantity == 0 else f"残り {_format_quantity(item)}"
+        rest = "使い切った" if item.quantity == 0 else f"残り {format_quantity(item)}"
         print(f"{verb}: {item.name}（{rest}）")
 
     return run
@@ -214,12 +232,45 @@ _COMMANDS: dict[str, _Command] = {
 }
 
 
+def _is_loopback(host: str) -> bool:
+    if host == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
+
+
+def _serve(args: argparse.Namespace) -> int:
+    # Web まわりの依存は serve のときだけ読み込む（CLI の起動を軽く保つ）
+    import uvicorn
+
+    from okura.web import TOKEN_ENV, TokenError, create_app
+
+    try:
+        app = create_app(token=os.environ.get(TOKEN_ENV, ""), db_path=args.db)
+    except TokenError as exc:
+        print(f"エラー: {exc}", file=sys.stderr)
+        return 1
+    if not _is_loopback(args.host):
+        print(
+            f"注意: {args.host} で待ち受ける。同じネットワークの端末から開けるので、"
+            "家の LAN か Tailscale の中だけで使うこと",
+            file=sys.stderr,
+        )
+    print(f"おくらを起動する: http://{args.host}:{args.port}/（止めるときは Ctrl+C）")
+    uvicorn.run(app, host=args.host, port=args.port, proxy_headers=True)
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
     if args.command is None:
         parser.print_help()
         return 0
+    if args.command == "serve":
+        return _serve(args)
     conn = db.connect(args.db)
     try:
         _COMMANDS[args.command](conn, args)

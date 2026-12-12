@@ -1,0 +1,232 @@
+/* おくら — スマホ向けの在庫一覧。ライト・ダークの両方で読めるようにする */
+:root {
+  color-scheme: light dark;
+  --bg: #f7f5ef;
+  --card: #ffffff;
+  --text: #1f2a1c;
+  --muted: #66705f;
+  --line: #e2ded2;
+  --accent: #4d7c3a;
+  --expired-bg: #fde8e6;
+  --expired-text: #a1251b;
+  --near-bg: #fff3d6;
+  --near-text: #8a5a00;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #161a14;
+    --card: #20261d;
+    --text: #e8ecdf;
+    --muted: #a3ad98;
+    --line: #333b2e;
+    --accent: #8fbf74;
+    --expired-bg: #4a1f1b;
+    --expired-text: #ffb4aa;
+    --near-bg: #43361a;
+    --near-text: #ffd27a;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+.top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 16px 16px 4px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 1.3rem;
+}
+
+.today {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.tabs {
+  display: flex;
+  gap: 8px;
+  padding: 8px 16px;
+}
+
+.tabs a {
+  flex: 1;
+  padding: 8px 0;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--text);
+  text-align: center;
+  text-decoration: none;
+}
+
+.tabs a[aria-current="page"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--bg);
+  font-weight: 600;
+}
+
+main {
+  padding: 0 16px 32px;
+}
+
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 4px;
+}
+
+.summary.ok {
+  color: var(--muted);
+}
+
+.badge {
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.badge.expired {
+  background: var(--expired-bg);
+  color: var(--expired-text);
+}
+
+.badge.near {
+  background: var(--near-bg);
+  color: var(--near-text);
+}
+
+.group h2 {
+  margin: 20px 0 8px;
+  font-size: 1rem;
+}
+
+.group h2 small {
+  margin-left: 8px;
+  color: var(--muted);
+  font-weight: normal;
+}
+
+.items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas:
+    "name due"
+    "meta due";
+  gap: 0 12px;
+  margin-bottom: 8px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+}
+
+.item .name {
+  grid-area: name;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.item .meta {
+  grid-area: meta;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.item .due {
+  grid-area: due;
+  align-self: center;
+  color: var(--muted);
+  font-size: 0.85rem;
+  text-align: right;
+}
+
+.item.expired {
+  border-color: var(--expired-text);
+  background: var(--expired-bg);
+}
+
+.item.expired .due {
+  color: var(--expired-text);
+  font-weight: 700;
+}
+
+.item.near {
+  border-color: var(--near-text);
+  background: var(--near-bg);
+}
+
+.item.near .due {
+  color: var(--near-text);
+  font-weight: 700;
+}
+
+.empty {
+  color: var(--muted);
+}
+
+.login {
+  max-width: 420px;
+  margin: 15vh auto 0;
+  padding: 0 24px;
+}
+
+.login form {
+  display: grid;
+  gap: 12px;
+}
+
+.login label {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.login input,
+.login button {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: 1rem;
+}
+
+.login input {
+  background: var(--card);
+  color: var(--text);
+}
+
+.login button {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--bg);
+  font-weight: 600;
+}
+
+.error {
+  color: var(--expired-text);
+}

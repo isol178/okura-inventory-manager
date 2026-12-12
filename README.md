@@ -49,6 +49,27 @@ uv run okura adjust 2 4                          # 棚卸しで実物の数に�
 - DB は `~/.local/share/okura/okura.db`。環境変数 `OKURA_DB` か `--db` で変えられる
 - 期限の判定は `Asia/Tokyo` の日付で行う。環境変数 `OKURA_TZ` で変えられる
 
+## 使い方（フェーズ1: スマホで在庫を見る）
+
+自宅 Mac で Web アプリを起動し、スマホのブラウザで開く。いまは閲覧だけで、登録や増減は CLI で行う。
+
+```sh
+export OKURA_WEB_TOKEN="$(openssl rand -base64 24)"   # 合言葉（16文字以上）。シェルの設定などに保存しておく
+uv run okura serve                                   # http://127.0.0.1:8000/ で起動
+```
+
+スマホから開く方法は2つ。
+
+- **Tailscale（おすすめ）**: Mac とスマホを同じ tailnet に入れ、Mac で `tailscale serve --bg 8000` を実行する。スマホからは `https://<Mac の名前>.<tailnet 名>.ts.net/` を開く。HTTPS になり、外出先からも見られる。Funnel（インターネットへの公開）は使わない
+- **家の LAN だけ**: `uv run okura serve --host 0.0.0.0` で起動し、スマホから `http://<Mac の LAN の IP>:8000/` を開く。通信は暗号化されないので、家の Wi-Fi の中だけで使う
+
+最初に開くとログイン画面が出るので、`OKURA_WEB_TOKEN` の合言葉を入れる。ログインは Cookie に 180 日残る。合言葉を変えると、すべての端末がログアウトになる。
+
+- 一覧は期限の近い順で、「期限切れ」「3日以内」「それ以降」「期限なし」に分けて表示する。期限切れは赤、3日以内は黄色で目立たせる
+- 上のタブで「食材」「日用品」に絞り込める
+- ホーム画面に追加すると、アプリのように開ける（`/manifest.webmanifest`）
+- 同じ内容を JSON で返す `/api/stock` もある（ログインが必要）
+
 ## CI/CD
 
 | ワークフロー | トリガー | 内容 |
@@ -82,6 +103,9 @@ src/okura/      アプリ本体（src レイアウト）
   inventory.py    在庫の登録・増減・一覧と期限判定
   clock.py        タイムゾーン付きの現在時刻
   cli.py          CLI
+  view.py         在庫の見せ方（期限の区分と HTML）
+  web.py          スマホ向けの Web アプリ（FastAPI）
+  static/         CSS・アイコン・Web アプリマニフェスト
 tests/          pytest
 docs/           コンセプト・設計文書
 .github/        CI/CD と Dependabot
