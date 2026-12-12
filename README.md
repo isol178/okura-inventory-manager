@@ -31,6 +31,24 @@ Python のバージョンは `.python-version`（3.14）で固定しており、
 
 依存の追加は `uv add <pkg>`（開発用は `uv add --dev <pkg>`）。`uv.lock` も必ずコミットする。
 
+## 使い方（フェーズ0: CLI で手入力）
+
+```sh
+uv run okura add 豆腐 1 丁 --expires 2026-12-15 --location 冷蔵
+uv run okura add 牛乳 1 本 --in-days 5           # 期限を「今日から N 日後」で指定
+uv run okura add ゴミ袋 20 枚 --consumable       # 食材ではなく日用品として登録
+uv run okura list                                # 期限の近い順（--food / --consumable で絞り込み）
+uv run okura expiring --days 3                   # 期限が 3 日以内のもの（期限切れを含む）
+uv run okura use 1 0.5                           # 使った分を減らす（数量を省くと使い切り）
+uv run okura discard 1                           # 捨てた分を減らす（廃棄として別に記録）
+uv run okura restock 3 10                        # 補充した分を足す
+uv run okura adjust 2 4                          # 棚卸しで実物の数に合わせる
+```
+
+- 数量を変える操作はすべて `stock_events` に理由（consume / discard / restock / adjust）つきで残る
+- DB は `~/.local/share/okura/okura.db`。環境変数 `OKURA_DB` か `--db` で変えられる
+- 期限の判定は `Asia/Tokyo` の日付で行う。環境変数 `OKURA_TZ` で変えられる
+
 ## CI/CD
 
 | ワークフロー | トリガー | 内容 |
@@ -60,6 +78,10 @@ git tag "v$(uv version --short)" && git push origin "v$(uv version --short)"
 
 ```
 src/okura/      アプリ本体（src レイアウト）
+  db.py           SQLite の接続とスキーマ（PRAGMA user_version で版管理）
+  inventory.py    在庫の登録・増減・一覧と期限判定
+  clock.py        タイムゾーン付きの現在時刻
+  cli.py          CLI
 tests/          pytest
 docs/           コンセプト・設計文書
 .github/        CI/CD と Dependabot
