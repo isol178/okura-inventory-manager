@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#4d7c3a"/>
+  <!-- オクラの断面（星形の五角）。外部フォントに頼らない形だけのアイコン -->
+  <g fill="none" stroke="#f7f5ef" stroke-width="28" stroke-linejoin="round">
+    <path d="M256 96 L302 196 L410 206 L328 278 L352 386 L256 330 L160 386 L184 278 L102 206 L210 196 Z"/>
+  </g>
+  <g fill="#f7f5ef">
+    <circle cx="256" cy="176" r="16"/>
+    <circle cx="336" cy="236" r="16"/>
+    <circle cx="306" cy="330" r="16"/>
+    <circle cx="206" cy="330" r="16"/>
+    <circle cx="176" cy="236" r="16"/>
+  </g>
+</svg>
