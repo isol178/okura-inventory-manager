@@ -24,7 +24,7 @@ repos:
         args: [--branch, main]
 
   - repo: https://github.com/astral-sh/uv-pre-commit
-    rev: 0.13.8
+    rev: 0.14.0
     hooks:
       - id: uv-lock
 
@@ -34,12 +34,12 @@ repos:
       - id: actionlint
 
   - repo: https://github.com/shellcheck-py/shellcheck-py
-    rev: v0.11.0.1
+    rev: v0.12.0.1
     hooks:
       - id: shellcheck
 
   - repo: https://github.com/zizmorcore/zizmor-pre-commit
-    rev: v1.32.0
+    rev: v1.33.1
     hooks:
       - id: zizmor
 
